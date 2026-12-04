@@ -1,0 +1,9 @@
+# 文本文件自动换行归一化，二进制文件禁止转换
+* text=auto
+
+*.png binary
+*.ico binary
+*.exe binary
+*.zip binary
+*.dll binary
+*.bin binary
