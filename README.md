@@ -1,0 +1,181 @@
+# Electron 单文件生成器
+
+一个面向 Windows 的绿色单文件桌面程序生成器。选择包含 `index.html` 或 `main.js` 的前端目录，配置程序信息、图标与窗口行为后，可一键生成无需安装依赖、可直接双击运行的 EXE。工具本体同样是单文件 EXE。
+
+整个项目使用 Node.js / Electron / Rust 实现，不再依赖 Python。
+
+## 功能特性
+
+- **入口兼容**：优先支持前端目录自带的 `main.js` 作为 Electron 主进程入口；没有 `main.js` 时加载 `index.html`。
+- **测试运行**：不打包，直接按当前配置运行目标项目，便于调试。
+- **图标自动识别**：从 `index.html` 的 `link rel="icon"`、`manifest.json`、常见目录与文件名中自动查找图标，也支持手动指定。
+- **窗口配置**：普通窗口、最大化、全屏、无边框；尺寸范围 320×240 到 3840×2160。
+- **缩放限制**：允许调整、禁止调整宽度、禁止调整高度、禁止调整宽高。
+- **程序信息**：程序名称、公司名称、图标、PE 版本信息与 manifest。
+- **工具界面**：自绘标题栏、圆角边框、置顶切换按钮、明暗主题切换、程序内无边框结果弹窗。
+- **启动优化**：采用缓存式启动器，首次运行解压，后续从本地缓存直接启动，二次启动约 0.2～0.3 秒。
+
+## 目录结构
+
+```text
+.
+├── assets/                          # 工具图标资源
+├── electron-tool/
+│   ├── app/                         # 工具主程序源码
+│   │   ├── main.js                  # Electron 主进程：窗口、IPC、测试运行、对话框
+│   │   ├── renderer.js              # 渲染进程 UI 逻辑
+│   │   ├── index.html / styles.css  # 界面结构与样式
+│   │   ├── preload.js               # 主进程与渲染进程的安全 API 桥接
+│   │   ├── builder.mjs              # 单文件生成核心逻辑
+│   │   ├── detect-icon.js           # 图标自动识别
+│   │   ├── resources.js             # 开发与打包环境下的资源路径解析
+│   │   └── resources/
+│   │       ├── generated-main.js    # 生成程序统一主进程入口模板
+│   │       └── launcher.exe         # Rust 编译的缓存启动器（小体积，已入库）
+│   ├── build/                       # 构建、开发、自测脚本
+│   ├── launcher/                    # Rust 缓存启动器源码
+│   │   ├── Cargo.toml
+│   │   └── src/main.rs
+│   ├── runtime/                     # 开发用 Electron 运行时（gitignore）
+│   └── package.json
+├── templates/                       # 打包依赖模板
+│   ├── electron_app/                # 生成程序的基础 app 模板
+│   ├── electron_app.zip             # Electron 38.2.0 运行环境（gitignore，本地必需）
+│   ├── 7zSD.sfx                     # 旧版 SFX 模块（gitignore）
+│   ├── manifest.bin                 # 写入 EXE 的 manifest（gitignore，本地必需）
+│   ├── version_blob.bin             # 版本信息残留文件（gitignore）
+│   └── tools/7z.exe / 7z.dll        # 7-Zip 命令行工具（gitignore，本地必需）
+├── src/                             # 早期 Python 版源码，仅作历史参考
+├── output/                          # 最终交付 EXE（gitignore）
+├── build/                           # 构建中间产物与自测输出（gitignore）
+├── .gitignore
+├── .gitattributes
+└── README.md
+```
+
+## 环境准备
+
+### 必需
+
+- Windows 10/11 x64
+- Node.js 22 或更高版本
+- npm
+- 以下大体积二进制文件已保留在本地，但因 `.gitignore` 规则不会进入仓库。克隆或在另一台机器还原项目后，需要把这些文件放回 `templates/` 对应位置：
+
+```text
+templates/electron_app.zip
+templates/manifest.bin
+templates/tools/7z.exe
+templates/tools/7z.dll
+```
+
+可选（旧构建路径会用到，当前缓存启动器方案不再依赖）：`templates/7zSD.sfx`、`templates/version_blob.bin`、`templates/launcher.exe`。
+
+### 仅在修改启动器时需要
+
+- Rust 工具链（MSVC 目标）
+
+```bash
+cargo build --release --manifest-path electron-tool/launcher/Cargo.toml
+cp electron-tool/launcher/target/release/singlefile-launcher.exe electron-tool/app/resources/launcher.exe
+```
+
+`electron-tool/app/resources/launcher.exe` 已入库，普通二次开发无需重新编译。
+
+## 开发运行
+
+```bash
+cd electron-tool
+npm install
+npm run dev
+```
+
+`npm run dev` 会检查并解压 Electron 运行环境到 `electron-tool/runtime/`，把 `app/` 与 `node_modules/` 复制进去，然后启动工具窗口。
+
+## 构建工具 EXE
+
+```bash
+cd electron-tool
+npm run build
+```
+
+产物输出到：
+
+```text
+output/Electron单文件生成器.exe
+```
+
+构建过程会：
+
+1. 解压内置 Electron 运行环境；
+2. 写入工具应用源码、依赖与内置资源；
+3. 用 rcedit 写入图标、版本信息和 manifest；
+4. 用 7-Zip 生成 Deflate 压缩的 ZIP 载荷；
+5. 把 ZIP 载荷追加到 Rust 启动器之后，写成单文件 EXE。
+
+## 使用流程
+
+1. 点击“选择目录”，选择含 `index.html` 或 `main.js` 的前端项目根目录。
+2. 在“程序信息”中确认程序名称、公司；图标会自动识别，也可手动选择。
+3. 设置窗口模式、窗口大小与缩放限制。
+4. 可先点击“测试运行”验证效果，不生成文件。
+5. 点击“生成可执行程序”并选择保存路径。
+6. 生成完成后，程序内会弹出无边框结果卡片。
+
+## 生成程序的运行原理
+
+生成时会在 Electron 运行时的 `resources/app/` 下写入：
+
+```text
+resources/app/
+├── main.js        # 来自 generated-main.js
+├── package.json   # 指向 main.js
+├── config.json    # 窗口模式、尺寸、缩放限制等配置
+├── icon.ico
+└── frontend/      # 用户选择的前端目录原样复制
+```
+
+`generated-main.js` 的行为：
+
+- 若 `frontend/main.js` 存在，切换工作目录到 `frontend/` 并 `require` 它，由用户的 `main.js` 接管主进程；
+- 否则按 `config.json` 创建 `BrowserWindow` 并加载 `frontend/index.html`；
+- 应用窗口关闭时退出进程。
+
+生成后的 EXE 结构为：
+
+```text
+Rust 缓存启动器 + ZIP 载荷
+```
+
+首次运行时，启动器把载荷解压到 `%LOCALAPPDATA%\SingleFileLauncher\<文件指纹>\`，并写入 `.launcher-ready` 标记；之后启动直接复用缓存中的 `electron.exe`。启动器会清除 `ELECTRON_RUN_AS_NODE`，避免被父进程环境变量影响，并自动清理 30 天未使用的旧缓存。
+
+## 调试与自测
+
+- 启动器日志：设置环境变量 `SINGLEFILE_LAUNCHER_DEBUG=1`，日志写入 `%TEMP%\singlefile-launcher.log`。
+- 打包自检脚本：
+  - `electron-tool/build/selftest.mjs`
+  - `electron-tool/build/selftest-mainjs.mjs`
+  - `electron-tool/build/repro-build.mjs`
+- 注意：如果当前 shell 中存在 `ELECTRON_RUN_AS_NODE=1`，Electron 会按 Node 模式运行并立即退出。测试前请清除该变量。
+
+## Git 与自动同步
+
+- 主分支：`main`
+- 远程仓库：`https://github.com/zhaishuaigan/electron-single-file-generator.git`
+- 本地 `.git/hooks/post-commit` 会在每次提交后自动执行 `git push origin HEAD:main`，非强制推送。
+- 该钩子位于 `.git/hooks/`，不会随仓库分发；在新克隆的仓库中需要重新安装。
+- 大体积构建依赖与生成产物不入库，详见 `.gitignore`。
+
+## 常见问题
+
+**首次启动为什么还要几秒？**
+单文件 EXE 需要把运行时解压到本地缓存，这是首次启动的必要成本；之后启动直接复用缓存。
+
+**生成时提示磁盘空间不足怎么办？**
+清理磁盘空间后重试。`builder.mjs` 会校验解压后的 `electron.exe` 大小，空间不足时会明确报错，避免生成损坏的 EXE。
+
+**前端目录有 `main.js` 但没有 `index.html` 可以吗？**
+可以。目录校验接受 `index.html` 或 `main.js` 任一存在。
+
+**测试运行看不到窗口？**
+当前实现已使用 `windowsHide: false`，并在 `ready-to-show` 时主动 `show()` 与 `focus()`。若自行改动主进程，请保留这些行为。
