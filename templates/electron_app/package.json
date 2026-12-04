@@ -1,0 +1,6 @@
+{
+  "name": "f2d-standalone-app",
+  "version": "1.0.0",
+  "main": "main.js",
+  "description": "前端转桌面程序生成的应用"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "electron-single-file-builder",
+  "version": "1.0.0",
+  "main": "main.js",
+  "description": "Electron单文件生成器"
+}

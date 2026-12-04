@@ -1,0 +1,14 @@
+{
+  "name": "electron-single-file-builder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Electron单文件生成器 - 纯 Node.js / Electron 实现",
+  "scripts": {
+    "dev": "node build/dev.js",
+    "build": "node build/build.js"
+  },
+  "dependencies": {
+    "rcedit": "^5.0.2",
+    "png-to-ico": "^3.0.2"
+  }
+}

@@ -1,0 +1,23 @@
+# 依赖与构建产物
+node_modules/
+__pycache__/
+*.pyc
+/electron-tool/runtime/
+/electron-tool/launcher/target/
+/output/
+/build/
+
+# 大体积二进制构建依赖（本地保留，不入库）
+/templates/electron_app.zip
+/templates/7zSD.sfx
+/templates/manifest.bin
+/templates/version_blob.bin
+/templates/launcher.exe
+/templates/tools/7z.exe
+/templates/tools/7z.dll
+
+# 项目状态与系统文件
+/.workbuddy/
+Thumbs.db
+.DS_Store
+*.log

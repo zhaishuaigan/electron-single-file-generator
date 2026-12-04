@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: file:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Electron单文件生成器</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="window">
+    <!-- 自绘标题栏 -->
+    <header class="titlebar" id="titlebar">
+      <div class="titlebar-left">
+        <img class="titlebar-icon" id="toolIcon" src="" alt="">
+        <span class="titlebar-title">Electron单文件生成器</span>
+        <span class="titlebar-sub">静态前端 → 绿色桌面程序</span>
+      </div>
+      <div class="titlebar-controls">
+        <button class="theme-btn pin-btn" id="pinBtn" title="窗口置顶">📌 置顶</button>
+        <button class="theme-btn" id="themeBtn" title="切换主题">☀ 浅色主题</button>
+        <button class="win-btn" id="minBtn" title="最小化">&#8212;</button>
+        <button class="win-btn" id="maxBtn" title="最大化">&#9633;</button>
+        <button class="win-btn close" id="closeBtn" title="关闭">&#215;</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="scroll-area">
+        <!-- 卡片 1 -->
+        <section class="card">
+          <div class="card-head">
+            <span class="badge">1</span>
+            <span class="card-title">选择前端目录</span>
+            <span class="card-hint">需有 index.html 或 main.js</span>
+          </div>
+          <div class="card-body">
+            <div class="form-row">
+              <label class="row-label">前端目录</label>
+              <input class="input" id="dirInput" type="text" placeholder="请选择包含 index.html 或 main.js 的目录" readonly>
+              <button class="btn" id="dirBtn">选择目录</button>
+            </div>
+            <div class="status-line" id="dirStatus">请选择包含 index.html 或 main.js 的目录</div>
+          </div>
+        </section>
+
+        <!-- 卡片 2 -->
+        <section class="card">
+          <div class="card-head">
+            <span class="badge">2</span>
+            <span class="card-title">设置程序信息</span>
+            <span class="card-hint">窗口参数可自定义</span>
+          </div>
+          <div class="card-body">
+            <div class="form-row">
+              <label class="row-label">程序图标</label>
+              <input class="input" id="iconInput" type="text" placeholder="留空使用默认图标" readonly>
+              <button class="btn" id="iconBtn">选择图标</button>
+              <span class="icon-preview" id="iconPreview">默认</span>
+            </div>
+            <div class="status-line" id="iconHint">选择前端目录时自动识别图标，留空使用默认图标</div>
+
+            <div class="form-row">
+              <label class="row-label">程序名称</label>
+              <input class="input" id="nameInput" type="text" placeholder="请输入程序名称">
+            </div>
+            <div class="form-row">
+              <label class="row-label">公司名称</label>
+              <input class="input" id="companyInput" type="text" placeholder="请输入公司名称（可选）">
+            </div>
+
+            <div class="form-row">
+              <label class="row-label">窗口模式</label>
+              <div class="segment" id="modeGroup">
+                <button class="seg" data-value="normal">普通窗口</button>
+                <button class="seg" data-value="maximized">最大化</button>
+                <button class="seg" data-value="fullscreen">全屏</button>
+                <button class="seg" data-value="frameless">无边框</button>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label class="row-label">窗口大小</label>
+              <input class="input size" id="widthInput" type="number" value="1200" min="320" max="3840">
+              <span class="times">×</span>
+              <input class="input size" id="heightInput" type="number" value="800" min="240" max="2160">
+              <span class="size-hint">像素（320 × 240 起）</span>
+            </div>
+
+            <div class="form-row">
+              <label class="row-label">窗口调整</label>
+              <div class="segment" id="resizeGroup">
+                <button class="seg" data-value="allow">允许调整</button>
+                <button class="seg" data-value="lock_width">禁止调整宽度</button>
+                <button class="seg" data-value="lock_height">禁止调整高度</button>
+                <button class="seg" data-value="lock_both">禁止调整宽高</button>
+              </div>
+              <span class="size-hint">按选项限制拖拽边框</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 卡片 3 -->
+        <section class="card">
+          <div class="card-head">
+            <span class="badge">3</span>
+            <span class="card-title">设置保存位置</span>
+          </div>
+          <div class="card-body">
+            <div class="form-row">
+              <label class="row-label">输出文件</label>
+              <input class="input" id="outputInput" type="text" placeholder="请选择输出路径">
+              <button class="btn" id="outputBtn">浏览...</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="action-row">
+          <button class="test-btn" id="testRunBtn" title="直接用当前 Electron 运行项目，不生成 EXE">▶ 测试运行</button>
+          <button class="generate-btn" id="generateBtn">生成可执行程序</button>
+        </div>
+        <div class="progress" id="progress"><div class="progress-bar"></div></div>
+
+        <section class="card log-card">
+          <div class="card-head"><span class="card-title">生成日志</span></div>
+          <div class="card-body"><pre class="log" id="log"></pre></div>
+        </section>
+      </div>
+      <footer class="footer">生成的程序为绿色单文件，内置运行环境，可直接双击运行，无需任何外部依赖</footer>
+    </div>
+  </div>
+
+  <!-- 程序内结果弹窗 -->
+  <div class="modal-mask hidden" id="resultMask">
+    <div class="modal" id="resultModal">
+      <div class="modal-bar" id="modalBar">
+        <span class="modal-dot"></span>
+        <span class="modal-title" id="modalTitle">提示</span>
+        <button class="modal-close" id="modalClose">&#215;</button>
+      </div>
+      <div class="modal-body">
+        <div class="result-badge" id="resultBadge">&#10003;</div>
+        <div class="result-heading" id="resultHeading">生成完成</div>
+        <div class="result-message" id="resultMessage"></div>
+        <div class="result-detail" id="resultDetail">
+          <div class="result-path" id="resultPath"></div>
+          <div class="result-size" id="resultSize"></div>
+        </div>
+        <div class="result-actions">
+          <button class="btn" id="copyPathBtn">复制路径</button>
+          <button class="btn primary" id="okBtn">知道了</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
