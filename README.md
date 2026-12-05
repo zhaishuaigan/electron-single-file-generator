@@ -73,14 +73,14 @@ templates/tools/7z.dll
 
 ### 仅在修改启动器时需要
 
-- Rust 工具链（MSVC 目标）
+- Rust 工具链（MSVC 目标）。`launcher/.cargo/config.toml` 已开启 `+crt-static`，编译出的启动器静态链接 CRT，不依赖 `VCRUNTIME140.dll` 或 VC++ Redistributable。
 
 ```bash
 cargo build --release --manifest-path electron-tool/launcher/Cargo.toml
 cp electron-tool/launcher/target/release/singlefile-launcher.exe electron-tool/app/resources/launcher.exe
 ```
 
-`electron-tool/app/resources/launcher.exe` 已入库，普通二次开发无需重新编译。
+`electron-tool/app/resources/launcher.exe` 已入库，普通二次开发无需重新编译。重新编译时不要移除 `.cargo/config.toml`，否则启动器会重新引入 VC++ 运行库依赖。
 
 ## 开发运行
 
@@ -179,3 +179,6 @@ Rust 缓存启动器 + ZIP 载荷
 
 **测试运行看不到窗口？**
 当前实现已使用 `windowsHide: false`，并在 `ready-to-show` 时主动 `show()` 与 `focus()`。若自行改动主进程，请保留这些行为。
+
+**换一台电脑打开工具时提示缺少 `VCRUNTIME140.dll`？**
+这是旧版 Rust 启动器动态链接 MSVC 运行库导致的。当前启动器已通过 `.cargo/config.toml` 静态链接 CRT，工具 EXE 与生成程序都不需要安装 VC++ Redistributable。若自行重新编译启动器，请保留该配置。
