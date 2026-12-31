@@ -9,7 +9,25 @@ const { ROOT, run, extractRuntime, pruneLocales, patch } = require('./common');
 const PROJECT = path.join(ROOT, '..');
 const TEMPLATES = path.join(PROJECT, 'templates');
 const ASSETS = path.join(PROJECT, 'assets');
-const OUTPUT = path.join(ROOT, '..', 'output', 'Electron单文件生成器.exe');
+const OUTPUT_DIR = path.join(ROOT, '..', 'output');
+const COUNT_FILE = path.join(ROOT, '..', '.build-count');
+
+function peekBuildCount() {
+  let count = 0;
+  try {
+    count = parseInt(fs.readFileSync(COUNT_FILE, 'utf8').trim(), 10) || 0;
+  } catch {}
+  return count + 1;
+}
+
+function stamp(date = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}.${p(date.getMonth() + 1)}.${p(date.getDate())}`;
+}
+
+function makeOutputName() {
+  return `Electron打包工具-${stamp()}.${peekBuildCount()}.exe`;
+}
 
 const STRINGS = {
   CompanyName: 'Electron单文件生成器',
@@ -17,7 +35,7 @@ const STRINGS = {
   FileVersion: '1.0.0.0',
   InternalName: 'Electron单文件生成器',
   LegalCopyright: 'Copyright © 2026',
-  OriginalFilename: 'Electron单文件生成器.exe',
+  OriginalFilename: 'Electron打包工具.exe',
   ProductName: 'Electron单文件生成器',
   ProductVersion: '1.0.0.0',
 };
@@ -29,6 +47,9 @@ async function main() {
   const work = await fsp.mkdtemp(path.join(os.tmpdir(), 'builder-tool-'));
   try {
     console.log('== 构建 Electron 版单文件工具 ==');
+    const outputName = makeOutputName();
+    const outputPath = path.join(OUTPUT_DIR, outputName);
+    STRINGS.OriginalFilename = outputName;
     const runtime = path.join(work, 'runtime');
     console.log('1/6 展开 Electron 运行环境');
     await extractRuntime(path.join(TEMPLATES, 'electron_app.zip'), runtime, sevenZip);
@@ -72,12 +93,13 @@ async function main() {
     await run(sevenZip, ['a', '-tzip', '-mm=Deflate', '-mx=9', '-y', archive, '.'], { cwd: runtime });
 
     console.log('6/6 生成单文件 EXE');
-    await fsp.mkdir(path.dirname(OUTPUT), { recursive: true });
+    await fsp.mkdir(OUTPUT_DIR, { recursive: true });
     const launcherBuffer = await fsp.readFile(launcher);
     const archiveBuffer = await fsp.readFile(archive);
-    await fsp.writeFile(OUTPUT, Buffer.concat([launcherBuffer, archiveBuffer]));
-    console.log(`完成：${OUTPUT}`);
-    console.log(`大小：${(fs.statSync(OUTPUT).size / 1024 / 1024).toFixed(1)} MB`);
+    await fsp.writeFile(outputPath, Buffer.concat([launcherBuffer, archiveBuffer]));
+    fs.writeFileSync(COUNT_FILE, String(peekBuildCount()), 'utf8');
+    console.log(`完成：${outputPath}`);
+    console.log(`大小：${(fs.statSync(outputPath).size / 1024 / 1024).toFixed(1)} MB`);
   } finally {
     await fsp.rm(work, { recursive: true, force: true });
   }

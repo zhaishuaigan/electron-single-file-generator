@@ -104,8 +104,10 @@ npm run build
 产物输出到：
 
 ```text
-output/Electron单文件生成器.exe
+output/Electron打包工具-年.月.日.总编译次数.exe
 ```
+
+例如 `Electron打包工具-2026.12.31.1.exe`；编译次数保存在项目根目录的 `.build-count`（已 gitignore），每成功构建一次递增。
 
 构建过程会：
 

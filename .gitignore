@@ -21,3 +21,6 @@ __pycache__/
 Thumbs.db
 .DS_Store
 *.log
+
+# 构建计数状态
+/.build-count
