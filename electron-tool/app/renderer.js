@@ -111,7 +111,7 @@ async function chooseOutput() {
   if (path) $('outputInput').value = path;
 }
 
-async function validate() {
+async function validate(buildType = 'green') {
   const dir = $('dirInput').value.trim();
   const hasIndex = dir && await api.checkIndex(dir);
   const hasMain = dir && await api.checkMain(dir);
@@ -134,7 +134,8 @@ async function validate() {
   if (!output) {
     const name = $('nameInput').value.trim() || '我的桌面程序';
     const parent = dir.replace(/[\\/][^\\/]*$/, '');
-    output = `${parent}\\${name}.exe`;
+    const suffix = buildType === 'install' ? '_安装包' : '';
+    output = `${parent}\\${name}${suffix}.exe`;
   }
   if (!/\.exe$/i.test(output)) output += '.exe';
   $('outputInput').value = output;
@@ -151,13 +152,20 @@ async function validate() {
   };
 }
 
-async function generate() {
+async function generate(buildType = 'green') {
   if (state.building) return;
-  const data = await validate();
+  const data = await validate(buildType);
   if (!data) return;
+  data.buildType = buildType;
   state.building = true;
-  $('generateBtn').disabled = true;
-  $('generateBtn').textContent = '正在生成，请稍候...';
+  const greenBtn = $('greenBtn');
+  const installBtn = $('installBtn');
+  const targetBtn = buildType === 'install' ? installBtn : greenBtn;
+  greenBtn.disabled = true;
+  installBtn.disabled = true;
+  greenBtn.textContent = '生成绿色版';
+  installBtn.textContent = '生成安装包版';
+  targetBtn.textContent = '正在生成，请稍候...';
   $('progress').classList.add('show');
   $('log').textContent = '';
 
@@ -166,15 +174,20 @@ async function generate() {
     if (result.ok) {
       appendLog(`✓ 生成完成：${result.path}`);
       appendLog(`✓ 文件大小：${(result.size / 1024 / 1024).toFixed(1)} MB`);
-      showResult(true, '可执行程序已生成，双击即可运行，无需安装任何依赖。', result.path, result.size);
+      const message = buildType === 'install'
+        ? '安装包版已生成，运行后可选择安装目录并自动创建快捷方式。'
+        : '绿色版已生成，双击即可运行，无需安装任何依赖。';
+      showResult(true, message, result.path, result.size);
     } else {
       appendLog(`✗ 生成失败：${result.error}`);
       showResult(false, result.error);
     }
   } finally {
     state.building = false;
-    $('generateBtn').disabled = false;
-    $('generateBtn').textContent = '生成可执行程序';
+    greenBtn.disabled = false;
+    installBtn.disabled = false;
+    greenBtn.textContent = '生成绿色版';
+    installBtn.textContent = '生成安装包版';
     $('progress').classList.remove('show');
   }
 }
@@ -278,7 +291,8 @@ function bindEvents() {
   $('dirBtn').addEventListener('click', chooseDirectory);
   $('iconBtn').addEventListener('click', chooseIcon);
   $('outputBtn').addEventListener('click', chooseOutput);
-  $('generateBtn').addEventListener('click', generate);
+  $('greenBtn').addEventListener('click', () => generate('green'));
+  $('installBtn').addEventListener('click', () => generate('install'));
   $('testRunBtn').addEventListener('click', testRun);
   $('nameInput').addEventListener('input', refreshDirStatus);
 

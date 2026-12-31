@@ -154,21 +154,29 @@ body { -webkit-app-region: no-drag; }
 /* 生成按钮与进度 */
 .action-row { display: flex; gap: 10px; margin: 2px 0 10px; }
 .test-btn {
-  flex: 0 0 200px; height: 52px; border: 1px solid var(--border); border-radius: 12px;
+  flex: 0 0 150px; height: 52px; border: 1px solid var(--border); border-radius: 12px;
   background: var(--soft); color: var(--text);
-  font-size: 14px; font-weight: 700; cursor: pointer;
+  font-size: 13px; font-weight: 700; cursor: pointer;
   font-family: inherit; white-space: nowrap;
 }
 .test-btn:hover { background: var(--hover); border-color: var(--accent); }
 .test-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.generate-btn, .install-btn {
+  flex: 1; height: 52px; border-radius: 12px;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  font-family: inherit; margin: 0; white-space: nowrap;
+}
 .generate-btn {
-  flex: 1; height: 52px; border: none; border-radius: 12px;
+  border: none;
   background: var(--accent); color: var(--accent-text);
-  font-size: 15px; font-weight: 700; cursor: pointer;
-  font-family: inherit; margin: 0;
 }
 .generate-btn:hover { background: var(--accent-hover); }
-.generate-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.install-btn {
+  border: 1px solid var(--accent);
+  background: var(--soft); color: var(--text);
+}
+.install-btn:hover { background: var(--hover); }
+.generate-btn:disabled, .install-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 .progress { height: 4px; border-radius: 2px; background: var(--soft); overflow: hidden; margin-bottom: 10px; display: none; }
 .progress.show { display: block; }
 .progress-bar {

@@ -82,12 +82,13 @@ function versionStrings(name, company) {
  * @param {string} options.resizeMode allow/lock_width/lock_height/lock_both
  * @param {Buffer|null} options.iconPng 已裁剪为正方形的 256x256 PNG 缓冲区
  * @param {object} options.resources 资源路径集合
+ * @param {string} [options.buildType] green（绿色版）或 install（安装包版）
  * @param {function} log 日志回调
  */
 export async function buildExe(options, log = () => {}) {
   const {
     sourceDir, outputPath, appName, company, windowMode, width, height,
-    resizeMode, iconPng, resources,
+    resizeMode, iconPng, resources, buildType = 'green',
   } = options;
 
   const hasIndex = fs.existsSync(path.join(sourceDir, 'index.html'));
@@ -173,7 +174,18 @@ export async function buildExe(options, log = () => {}) {
       fileVersion: '1.0.0.0', productVersion: '1.0.0.0',
     });
 
-    log('正在压缩单文件程序（首次运行会解压到缓存，之后秒开）...');
+    const isInstaller = String(buildType).toLowerCase() === 'install';
+    await fsp.writeFile(
+      path.join(runtime, 'launcher-config.json'),
+      JSON.stringify({ mode: isInstaller ? 'install' : 'green', appName: config.name, company: config.company }, null, 2),
+      'utf8'
+    );
+
+    log(
+      isInstaller
+        ? '正在压缩安装包版（运行后可选择安装目录并创建快捷方式）...'
+        : '正在压缩绿色版（首次运行会解压到缓存，之后秒开）...'
+    );
     const archive = path.join(work, 'payload.zip');
     await runExe(resources.sevenZip, ['a', '-tzip', '-mm=Deflate', '-mx=9', '-y', archive, '.'], { cwd: runtime });
 

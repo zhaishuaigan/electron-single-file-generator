@@ -246,6 +246,7 @@ ipcMain.handle('build', async (event, data) => {
       resizeMode: data.resizeMode,
       iconPng: iconToPng(data.iconPath),
       resources: getResources(),
+      buildType: data.buildType || 'green',
     }, (message) => event.sender.send('build:log', message));
     return { ok: true, path: result, size: fs.statSync(result).size };
   } catch (error) {

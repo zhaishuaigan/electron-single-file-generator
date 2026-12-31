@@ -15,6 +15,7 @@
 - **工具界面**：自绘标题栏、圆角边框、置顶切换按钮、明暗主题切换、程序内无边框结果弹窗。
 - **启动优化**：采用缓存式启动器，首次运行解压，后续从本地缓存直接启动，二次启动约 0.2～0.3 秒。
 - **体积精简**：只保留 `en-US.pak` 与 `zh-CN.pak` 两个语言包，其余 53 个语言包在打包前剔除，显著减小 EXE 与缓存占用。
+- **双版本输出**：底部提供“生成绿色版”和“生成安装包版”两个按钮。绿色版双击直接运行；安装包版运行后弹出目录选择框，复制运行时到所选目录，创建桌面与开始菜单快捷方式并启动程序。
 
 ## 目录结构
 
@@ -120,7 +121,7 @@ output/Electron单文件生成器.exe
 2. 在“程序信息”中确认程序名称、公司；图标会自动识别，也可手动选择。
 3. 设置窗口模式、窗口大小与缩放限制。
 4. 可先点击“测试运行”验证效果，不生成文件。
-5. 点击“生成可执行程序”并选择保存路径。
+5. 点击“生成绿色版”或“生成安装包版”，并选择保存路径。未手动填写输出路径时，安装包版默认命名为 `<程序名>_安装包.exe`。
 6. 生成完成后，程序内会弹出无边框结果卡片。
 
 ## 生成程序的运行原理
@@ -138,8 +139,14 @@ resources/app/
 
 `generated-main.js` 的行为：
 
-- 若 `frontend/main.js` 存在，切换工作目录到 `frontend/` 并 `require` 它，由用户的 `main.js` 接管主进程；
-- 否则按 `config.json` 创建 `BrowserWindow` 并加载 `frontend/index.html`；
+- **安装包版**（运行时根目录存在 `launcher-config.json` 且 `mode` 为 `install`）：
+  - 弹出 Electron 原生目录选择框，默认目录为 `%LOCALAPPDATA%\Programs\<程序名>`；
+  - 将运行时复制到所选目录，跳过 `.launcher-ready`、`launcher-config.json`、`default_app.asar`；
+  - 通过系统自带的 PowerShell `WScript.Shell` 创建桌面快捷方式与开始菜单快捷方式（开始菜单按公司名分目录）；
+  - 启动安装目录中的 `electron.exe`，当前缓存进程退出；
+  - 支持用环境变量 `SINGLEFILE_INSTALL_DIR` 指定安装目录并跳过选择框，便于批量部署。
+- **绿色版有 `frontend/main.js`**：切换工作目录到 `frontend/` 并 `require` 它，由用户的 `main.js` 接管主进程；
+- **绿色版没有 `main.js`**：按 `config.json` 创建 `BrowserWindow` 并加载 `frontend/index.html`；
 - 应用窗口关闭时退出进程。
 
 生成后的 EXE 结构为：
@@ -147,6 +154,8 @@ resources/app/
 ```text
 Rust 缓存启动器 + ZIP 载荷
 ```
+
+`launcher-config.json` 位于运行时根目录，用于区分绿色版与安装包版；启动器只负责解压到缓存并启动 `electron.exe`，安装逻辑由 `generated-main.js` 完成。
 
 首次运行时，启动器把载荷解压到 `%LOCALAPPDATA%\SingleFileLauncher\<文件指纹>\`，并写入 `.launcher-ready` 标记；之后启动直接复用缓存中的 `electron.exe`。启动器会清除 `ELECTRON_RUN_AS_NODE`，避免被父进程环境变量影响，并自动清理 30 天未使用的旧缓存。
 
@@ -183,3 +192,9 @@ Rust 缓存启动器 + ZIP 载荷
 
 **换一台电脑打开工具时提示缺少 `VCRUNTIME140.dll`？**
 这是旧版 Rust 启动器动态链接 MSVC 运行库导致的。当前启动器已通过 `.cargo/config.toml` 静态链接 CRT，工具 EXE 与生成程序都不需要安装 VC++ Redistributable。若自行重新编译启动器，请保留该配置。
+
+**安装包版安装到哪里？如何卸载？**
+运行安装包版时会弹出目录选择框，默认建议 `%LOCALAPPDATA%\Programs\<程序名>`，也可选择其他目录。安装完成后会创建桌面快捷方式和开始菜单快捷方式（有公司名时位于“开始菜单 → 程序 → 公司名”下）。当前暂未内置自动卸载程序，卸载时删除安装目录及对应快捷方式即可。
+
+**安装包版可以静默安装吗？**
+可以。设置环境变量 `SINGLEFILE_INSTALL_DIR` 为目标目录后运行安装包，会跳过目录选择框直接安装。
