@@ -1,16 +1,20 @@
 #![windows_subsystem = "windows"]
 
+mod splash;
+
 use std::env;
 use std::ffi::{c_void, OsStr};
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use zip::ZipArchive;
+
+use splash::Splash;
 
 const DETACHED_PROCESS: u32 = 0x0000_0008;
 const FILE_ATTRIBUTE_HIDDEN: u32 = 0x0000_0002;
@@ -154,12 +158,31 @@ fn set_hidden(path: &Path) {
     }
 }
 
-fn extract(exe: &Path, temp: &Path, fingerprint: &str) -> Result<(), String> {
+fn extract(
+    exe: &Path,
+    temp: &Path,
+    fingerprint: &str,
+    mut splash: Option<&mut Splash>,
+) -> Result<(), String> {
     let _ = fs::remove_dir_all(temp);
     fs::create_dir_all(temp).map_err(|e| format!("无法创建临时目录：{}", e))?;
 
     let file = File::open(exe).map_err(|e| format!("无法打开程序包：{}", e))?;
     let mut archive = ZipArchive::new(file).map_err(|e| format!("内置资源包损坏：{}", e))?;
+
+    let total: u64 = {
+        let mut sum = 0u64;
+        for index in 0..archive.len() {
+            if let Ok(item) = archive.by_index_raw(index) {
+                if !item.is_dir() {
+                    sum += item.size();
+                }
+            }
+        }
+        sum.max(1)
+    };
+    let mut done: u64 = 0;
+    let mut buffer = vec![0u8; 64 * 1024];
 
     for index in 0..archive.len() {
         let mut entry = archive
@@ -188,9 +211,26 @@ fn extract(exe: &Path, temp: &Path, fingerprint: &str) -> Result<(), String> {
             }
             let mut output = File::create(&target)
                 .map_err(|e| format!("无法写入文件 {:?}：{}", target, e))?;
-            io::copy(&mut entry, &mut output)
-                .map_err(|e| format!("解压文件 {:?} 失败：{}", target, e))?;
+            loop {
+                let read = entry
+                    .read(&mut buffer)
+                    .map_err(|e| format!("解压文件 {:?} 失败：{}", target, e))?;
+                if read == 0 {
+                    break;
+                }
+                output
+                    .write_all(&buffer[..read])
+                    .map_err(|e| format!("写入文件 {:?} 失败：{}", target, e))?;
+                done += read as u64;
+                if let Some(splash) = splash.as_deref_mut() {
+                    splash.set_progress(done as f32 / total as f32);
+                }
+            }
         }
+    }
+
+    if let Some(splash) = splash.as_deref_mut() {
+        splash.set_progress(1.0);
     }
 
     fs::write(temp.join(".launcher-ready"), fingerprint)
@@ -239,10 +279,22 @@ fn run() -> Result<(), String> {
         cache.display()
     ));
 
+    // 仅首次启动需要解压，此时显示启动画面，避免用户以为程序没有响应
+    let mut splash: Option<Box<Splash>> = None;
+
     if !valid_cache(&cache, &fingerprint) {
         debug("cache miss, extracting payload");
+        let program = exe
+            .file_stem()
+            .map(|stem| stem.to_string_lossy().trim().to_string())
+            .unwrap_or_default();
+        splash = Splash::show(&exe, &program);
+
         let temp = root.join(format!("{}.tmp-{}", fingerprint, std::process::id()));
-        extract(&exe, &temp, &fingerprint)?;
+        if let Err(error) = extract(&exe, &temp, &fingerprint, splash.as_deref_mut()) {
+            let _ = fs::remove_dir_all(&temp);
+            return Err(error);
+        }
 
         if cache.exists() {
             debug("another instance prepared cache, discarding temp");
@@ -276,11 +328,30 @@ fn run() -> Result<(), String> {
     command.stdout(Stdio::null());
     command.stderr(Stdio::null());
 
-    command
+    let child = command
         .spawn()
         .map_err(|e| format!("无法启动 Electron 运行时：{}", e))?;
     debug("electron spawned");
+
+    // 保持启动画面，直到主窗口出现后再关闭，衔接更自然
+    if let Some(splash) = splash.as_mut() {
+        splash.set_complete();
+        wait_for_window(splash, child.id());
+    }
     Ok(())
+}
+
+fn wait_for_window(splash: &mut Splash, pid: u32) {
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_secs(8) {
+        splash.pump();
+        if splash::has_visible_window(pid) {
+            std::thread::sleep(Duration::from_millis(120));
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    splash.pump();
 }
 
 fn main() {

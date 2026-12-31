@@ -14,6 +14,7 @@
 - **程序信息**：程序名称、公司名称、图标、PE 版本信息与 manifest。
 - **工具界面**：自绘标题栏、圆角边框、置顶切换按钮、明暗主题切换、程序内无边框结果弹窗。
 - **启动优化**：采用缓存式启动器，首次运行解压，后续从本地缓存直接启动，二次启动约 0.2～0.3 秒。
+- **首次启动画面**：首次运行解压期间显示无边框圆角启动画面（程序图标、程序名、解压进度百分比），解压完成后切换为“正在启动程序…”，待主窗口出现自动关闭；二次及以后秒开，不显示启动画面。
 - **体积精简**：只保留 `en-US.pak` 与 `zh-CN.pak` 两个语言包，其余 53 个语言包在打包前剔除，显著减小 EXE 与缓存占用。
 - **双版本输出**：底部提供“生成绿色版”和“生成安装包版”两个按钮。绿色版双击直接运行；安装包版运行后显示安装向导（选择目录 → 复制文件进度 → 创建快捷方式 → 完成），并创建桌面与开始菜单快捷方式。
 
@@ -37,7 +38,9 @@
 │   ├── build/                       # 构建、开发、自测脚本
 │   ├── launcher/                    # Rust 缓存启动器源码
 │   │   ├── Cargo.toml
-│   │   └── src/main.rs
+│   │   └── src/
+│   │       ├── main.rs              # 缓存解压与启动 electron.exe
+│   │       └── splash.rs            # 首次启动画面（纯 Win32 GDI 绘制）
 │   ├── runtime/                     # 开发用 Electron 运行时（gitignore）
 │   └── package.json
 ├── templates/                       # 打包依赖模板
@@ -76,10 +79,16 @@ templates/tools/7z.dll
 ### 仅在修改启动器时需要
 
 - Rust 工具链（MSVC 目标）。`launcher/.cargo/config.toml` 已开启 `+crt-static`，编译出的启动器静态链接 CRT，不依赖 `VCRUNTIME140.dll` 或 VC++ Redistributable。
+- 如果本机没有安装 MSVC 链接器（`link.exe` 不可用），也可以使用 GNU 目标编译，自带 `rust-lld` 即可链接，产物仅依赖 Windows 系统自带 DLL（`user32.dll`、`gdi32.dll`、`shell32.dll`、`msvcrt.dll` 等）：
 
 ```bash
+# MSVC 目标（推荐，需安装 Visual Studio C++ 生成工具）
 cargo build --release --manifest-path electron-tool/launcher/Cargo.toml
 cp electron-tool/launcher/target/release/singlefile-launcher.exe electron-tool/app/resources/launcher.exe
+
+# 或 GNU 目标（无需 MSVC）
+cargo +stable-x86_64-pc-windows-gnu build --release --target x86_64-pc-windows-gnu --manifest-path electron-tool/launcher/Cargo.toml
+cp electron-tool/launcher/target/x86_64-pc-windows-gnu/release/singlefile-launcher.exe electron-tool/app/resources/launcher.exe
 ```
 
 `electron-tool/app/resources/launcher.exe` 已入库，普通二次开发无需重新编译。重新编译时不要移除 `.cargo/config.toml`，否则启动器会重新引入 VC++ 运行库依赖。
@@ -163,6 +172,8 @@ Rust 缓存启动器 + ZIP 载荷
 `launcher-config.json` 位于运行时根目录，用于区分绿色版与安装包版；启动器只负责解压到缓存并启动 `electron.exe`，安装逻辑由 `generated-main.js` 完成。
 
 首次运行时，启动器把载荷解压到 `%LOCALAPPDATA%\SingleFileLauncher\<文件指纹>\`，并写入 `.launcher-ready` 标记；之后启动直接复用缓存中的 `electron.exe`。启动器会清除 `ELECTRON_RUN_AS_NODE`，避免被父进程环境变量影响，并自动清理 30 天未使用的旧缓存。
+
+首次解压期间，启动器会用纯 Win32 GDI 绘制一个居中的无边框圆角启动画面（`launcher/src/splash.rs`）：从自身 exe 提取图标，显示“正在启动”、程序名、按解压字节数计算的进度条与百分比；解压过程中持续处理窗口消息避免“未响应”，解压完成后显示“正在启动程序…”，并通过枚举子进程可见窗口等待主窗口出现（最多 8 秒）后自动关闭，启动画面不占任务栏、不可手动关闭。缓存命中时不创建启动画面，保持秒开体验。
 
 ## 调试与自测
 
