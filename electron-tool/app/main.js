@@ -197,10 +197,10 @@ ipcMain.handle('dialog:icon', async () => {
   return result.canceled ? null : result.filePaths[0];
 });
 
-ipcMain.handle('dialog:output', async (defaultPath) => {
+ipcMain.handle('dialog:output', async (_event, defaultPath) => {
   const result = await dialog.showSaveDialog(mainWindow, {
     title: '保存可执行程序到',
-    defaultPath,
+    defaultPath: typeof defaultPath === 'string' && defaultPath.trim() ? defaultPath : undefined,
     filters: [{ name: '可执行程序', extensions: ['exe'] }],
   });
   return result.canceled ? null : result.filePath;

@@ -138,8 +138,12 @@ async function chooseIcon() {
 
 async function chooseOutput() {
   const name = $('nameInput').value.trim() || '我的桌面程序';
-  const path = await api.pickOutput(`${name}.exe`);
-  if (path) $('outputInput').value = path;
+  try {
+    const path = await api.pickOutput(`${name}.exe`);
+    if (path) $('outputInput').value = path;
+  } catch (error) {
+    appendLog(`✗ 选择输出路径失败：${error && error.message ? error.message : String(error)}`);
+  }
 }
 
 async function validate(buildType = 'green') {
