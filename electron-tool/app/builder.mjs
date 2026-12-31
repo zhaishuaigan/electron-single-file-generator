@@ -3,6 +3,7 @@ import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import buildCount from './build-count.js';
 
 const VALID_RESIZE_MODES = new Set(['allow', 'lock_width', 'lock_height', 'lock_both']);
 const VALID_WINDOW_MODES = new Set(['normal', 'maximized', 'fullscreen', 'frameless']);
@@ -56,16 +57,16 @@ async function makeIcon(pngBuffer, defaultIconPath) {
   return pngToIco(pngBuffer);
 }
 
-function versionStrings(name, company) {
+function versionStrings(name, company, version) {
   return {
     CompanyName: company || '个人',
     FileDescription: `${name} - 绿色桌面程序`,
-    FileVersion: '1.0.0.0',
+    FileVersion: version,
     InternalName: 'app',
     LegalCopyright: `Copyright © 2026 ${company || '个人'}`,
     OriginalFilename: 'app.exe',
     ProductName: name,
-    ProductVersion: '1.0.0.0',
+    ProductVersion: version,
   };
 }
 
@@ -148,22 +149,24 @@ export async function buildExe(options, log = () => {}) {
       log('未检测到 main.js，将加载 index.html');
     }
 
-    log('正在生成图标并写入程序信息...');
+    const version = buildCount.formatVersion();
+    log(`正在生成图标并写入程序信息（文件版本 ${version}）...`);
     const icoBuffer = await makeIcon(iconPng, resources.defaultIcon);
     const icoPath = path.join(work, 'app.ico');
     await fsp.writeFile(icoPath, icoBuffer);
     await fsp.copyFile(icoPath, path.join(appDir, 'icon.ico'));
 
-    const strings = versionStrings(config.name, config.company);
+    const strings = versionStrings(config.name, config.company, version);
     await patchExe(electronExe, resources.rcedit, {
       icon: icoPath, versionStrings: strings,
-      fileVersion: '1.0.0.0', productVersion: '1.0.0.0',
+      fileVersion: version, productVersion: version,
     });
+    // rcedit 重写版本资源时可能有几百字节的尺寸变化；只在大幅缩小时判定为磁盘空间不足导致的截断
     const patchedSize = fs.statSync(electronExe).size;
-    if (patchedSize < electronSize) {
+    if (patchedSize < 180 * 1024 * 1024 || patchedSize < electronSize - 1024 * 1024) {
       throw new Error(
-        `写入程序信息失败：electron.exe 由 ${(electronSize / 1024 / 1024).toFixed(0)} MB` +
-        ` 缩小到 ${(patchedSize / 1024 / 1024).toFixed(0)} MB。请清理磁盘空间后重试。`
+        `写入程序信息失败：electron.exe 由 ${electronSize} 字节缩小到 ${patchedSize} 字节` +
+        `（${(electronSize / 1024 / 1024).toFixed(1)} MB → ${(patchedSize / 1024 / 1024).toFixed(1)} MB）。请清理磁盘空间后重试。`
       );
     }
 
@@ -171,7 +174,7 @@ export async function buildExe(options, log = () => {}) {
     await fsp.copyFile(resources.launcher, launcher);
     await patchExe(launcher, resources.rcedit, {
       icon: icoPath, manifest: resources.manifest, versionStrings: strings,
-      fileVersion: '1.0.0.0', productVersion: '1.0.0.0',
+      fileVersion: version, productVersion: version,
     });
 
     const isInstaller = String(buildType).toLowerCase() === 'install';

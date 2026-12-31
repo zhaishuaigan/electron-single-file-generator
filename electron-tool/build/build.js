@@ -10,15 +10,7 @@ const PROJECT = path.join(ROOT, '..');
 const TEMPLATES = path.join(PROJECT, 'templates');
 const ASSETS = path.join(PROJECT, 'assets');
 const OUTPUT_DIR = path.join(ROOT, '..', 'output');
-const COUNT_FILE = path.join(ROOT, '..', '.build-count');
-
-function peekBuildCount() {
-  let count = 0;
-  try {
-    count = parseInt(fs.readFileSync(COUNT_FILE, 'utf8').trim(), 10) || 0;
-  } catch {}
-  return count + 1;
-}
+const buildCount = require('../app/build-count');
 
 function stamp(date = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
@@ -26,7 +18,7 @@ function stamp(date = new Date()) {
 }
 
 function makeOutputName() {
-  return `Electron打包工具-${stamp()}.${peekBuildCount()}.exe`;
+  return `Electron打包工具-${stamp()}.${buildCount.nextBuildCount()}.exe`;
 }
 
 const STRINGS = {
@@ -97,7 +89,6 @@ async function main() {
     const launcherBuffer = await fsp.readFile(launcher);
     const archiveBuffer = await fsp.readFile(archive);
     await fsp.writeFile(outputPath, Buffer.concat([launcherBuffer, archiveBuffer]));
-    fs.writeFileSync(COUNT_FILE, String(peekBuildCount()), 'utf8');
     console.log(`完成：${outputPath}`);
     console.log(`大小：${(fs.statSync(outputPath).size / 1024 / 1024).toFixed(1)} MB`);
   } finally {
