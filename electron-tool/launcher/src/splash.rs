@@ -47,6 +47,7 @@ const IDC_ARROW: usize = 32512;
 const WIDTH: i32 = 460;
 const HEIGHT: i32 = 168;
 const CORNER_RADIUS: i32 = 9;
+const ICON_SIZE: i32 = 48;
 
 const COLOR_BG: u32 = rgb(255, 255, 255);
 const COLOR_TITLE: u32 = rgb(17, 24, 39);
@@ -208,6 +209,15 @@ extern "system" {
 #[link(name = "shell32")]
 extern "system" {
     fn ExtractIconW(instance: HINSTANCE, file: *const u16, index: u32) -> HICON;
+    /// 按指定尺寸从文件提取图标（低 16 位为大图标尺寸），避免默认 32px 图标被拉伸模糊
+    fn SHDefExtractIconW(
+        file: *const u16,
+        index: i32,
+        flags: u32,
+        large: *mut HICON,
+        small: *mut HICON,
+        size: u32,
+    ) -> i32;
 }
 
 #[link(name = "kernel32")]
@@ -326,13 +336,28 @@ impl Splash {
                 -13, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, face.as_ptr(),
             );
 
-            // 从 exe 自身资源中提取图标，失败则退回系统默认图标
+            // 从 exe 自身资源中提取图标：优先按绘制尺寸精确取图（48px 高清），
+            // 失败时依次退回 ExtractIconW 与系统默认图标
             let exe_wide = wide(&exe.to_string_lossy());
-            let large = ExtractIconW(ptr::null_mut(), exe_wide.as_ptr(), 0);
-            let (icon, icon_owned) = if !large.is_null() && large != 1 as HICON {
-                (large, true)
+            let mut hd_icon: HICON = ptr::null_mut();
+            let icon_size = (ICON_SIZE as u32) | ((ICON_SIZE as u32) << 16);
+            let hr = SHDefExtractIconW(
+                exe_wide.as_ptr(),
+                0,
+                0,
+                &mut hd_icon,
+                ptr::null_mut(),
+                icon_size,
+            );
+            let (icon, icon_owned) = if hr >= 0 && !hd_icon.is_null() {
+                (hd_icon, true)
             } else {
-                (LoadIconW(ptr::null_mut(), IDI_APPLICATION as *const u16), false)
+                let fallback = ExtractIconW(ptr::null_mut(), exe_wide.as_ptr(), 0);
+                if !fallback.is_null() && fallback != 1 as HICON {
+                    (fallback, true)
+                } else {
+                    (LoadIconW(ptr::null_mut(), IDI_APPLICATION as *const u16), false)
+                }
             };
 
             let mut splash = Box::new(Splash {
@@ -421,7 +446,7 @@ impl Splash {
             DeleteObject(bg);
 
             if !self.icon.is_null() {
-                DrawIconEx(mem, 28, 38, self.icon, 48, 48, 0, ptr::null_mut(), DI_NORMAL);
+                DrawIconEx(mem, 28, 38, self.icon, ICON_SIZE, ICON_SIZE, 0, ptr::null_mut(), DI_NORMAL);
             }
 
             SetBkMode(mem, TRANSPARENT);
