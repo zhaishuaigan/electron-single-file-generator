@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
-const { ROOT, extractRuntime } = require('./common');
+const { ROOT, extractRuntime, pruneLocales } = require('./common');
 
 const PROJECT = path.join(ROOT, '..');
 const RUNTIME = path.join(ROOT, 'runtime');
@@ -16,6 +16,8 @@ async function main() {
     console.log('正在解压开发运行环境...');
     await extractRuntime(ZIP, RUNTIME, SEVENZIP);
   }
+  await pruneLocales(RUNTIME);
+
   // 与最终打包一致：把工具应用放到 resources/app
   const appDir = path.join(RUNTIME, 'resources', 'app');
   await fsp.rm(appDir, { recursive: true, force: true });

@@ -24,9 +24,22 @@ function run(exe, args, options = {}) {
   });
 }
 
+const KEEP_LOCALES = new Set(['en-US.pak', 'zh-CN.pak']);
+
 async function extractRuntime(zip, dest, sevenZip) {
   await fs.promises.mkdir(dest, { recursive: true });
   await run(sevenZip, ['x', zip, `-o${dest}`, '-y']);
+}
+
+/** 只保留必要语言包，减小打包体积与缓存占用。 */
+async function pruneLocales(runtime) {
+  const localesDir = path.join(runtime, 'locales');
+  if (!fs.existsSync(localesDir)) return;
+  for (const name of await fs.promises.readdir(localesDir)) {
+    if (!KEEP_LOCALES.has(name)) {
+      await fs.promises.rm(path.join(localesDir, name), { force: true });
+    }
+  }
 }
 
 function patch(exe, rcedit, options) {
@@ -41,4 +54,4 @@ function patch(exe, rcedit, options) {
   return run(rcedit, args);
 }
 
-module.exports = { ROOT, run, extractRuntime, patch };
+module.exports = { ROOT, run, extractRuntime, pruneLocales, patch };

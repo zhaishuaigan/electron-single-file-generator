@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { ROOT, run, extractRuntime, patch } = require('./common');
+const { ROOT, run, extractRuntime, pruneLocales, patch } = require('./common');
 
 const PROJECT = path.join(ROOT, '..');
 const TEMPLATES = path.join(PROJECT, 'templates');
@@ -32,6 +32,7 @@ async function main() {
     const runtime = path.join(work, 'runtime');
     console.log('1/6 展开 Electron 运行环境');
     await extractRuntime(path.join(TEMPLATES, 'electron_app.zip'), runtime, sevenZip);
+    await pruneLocales(runtime);
 
     console.log('2/6 写入工具应用');
     const appDir = path.join(runtime, 'resources', 'app');

@@ -6,6 +6,18 @@ import { spawn } from 'node:child_process';
 
 const VALID_RESIZE_MODES = new Set(['allow', 'lock_width', 'lock_height', 'lock_both']);
 const VALID_WINDOW_MODES = new Set(['normal', 'maximized', 'fullscreen', 'frameless']);
+const KEEP_LOCALES = new Set(['en-US.pak', 'zh-CN.pak']);
+
+/** 只保留必要的语言包，减小单文件体积与首次解压后的缓存占用。 */
+async function pruneLocales(runtime) {
+  const localesDir = path.join(runtime, 'locales');
+  if (!fs.existsSync(localesDir)) return;
+  for (const name of await fsp.readdir(localesDir)) {
+    if (!KEEP_LOCALES.has(name)) {
+      await fsp.rm(path.join(localesDir, name), { force: true });
+    }
+  }
+}
 
 function runExe(exe, args, options = {}) {
   return new Promise((resolve, reject) => {
@@ -106,6 +118,7 @@ export async function buildExe(options, log = () => {}) {
     const runtime = path.join(work, 'runtime');
     await fsp.mkdir(runtime, { recursive: true });
     await runExe(resources.sevenZip, ['x', resources.electronZip, `-o${runtime}`, '-y']);
+    await pruneLocales(runtime);
 
     // 完整性校验：磁盘空间不足时 7z 可能静默截断文件，导致生成的 EXE 无法运行
     const electronExe = path.join(runtime, 'electron.exe');
