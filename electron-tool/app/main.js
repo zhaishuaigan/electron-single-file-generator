@@ -231,9 +231,51 @@ ipcMain.handle('fs:read-image', (_event, file) => {
   }
 });
 
+// ---------- 生成配置 build.conf ----------
+const BUILD_CONF_NAME = 'build.conf';
+
+function saveBuildConfig(dir, data) {
+  const config = {
+    appName: data.appName || '',
+    company: data.company || '',
+    iconPath: data.iconPath || '',
+    windowMode: data.windowMode || 'normal',
+    width: data.width,
+    height: data.height,
+    resizeMode: data.resizeMode || 'allow',
+    outputPath: data.outputPath || '',
+  };
+  try {
+    fs.writeFileSync(
+      path.join(dir, BUILD_CONF_NAME),
+      JSON.stringify(config, null, 2) + '\n',
+      'utf8'
+    );
+    return null;
+  } catch (error) {
+    return String((error && error.message) || error);
+  }
+}
+
+ipcMain.handle('config:load', (_event, dir) => {
+  try {
+    if (!dir) return null;
+    const file = path.join(dir, BUILD_CONF_NAME);
+    if (!fs.existsSync(file)) return null;
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+});
+
 // ---------- 打包 ----------
 ipcMain.handle('build', async (event, data) => {
   try {
+    const saveError = saveBuildConfig(data.sourceDir, data);
+    if (saveError) {
+      event.sender.send('build:log', `提示：写入 build.conf 失败（${saveError}）`);
+    }
     const { buildExe } = await import(pathToFileURL(path.join(__dirname, 'builder.mjs')).href);
     const result = await buildExe({
       sourceDir: data.sourceDir,

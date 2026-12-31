@@ -15,6 +15,8 @@ const state = {
 const RESIZE_MODES = {
   normal: 'normal', maximized: 'maximized', fullscreen: 'fullscreen', frameless: 'frameless',
 };
+const WINDOW_MODES = ['normal', 'maximized', 'fullscreen', 'frameless'];
+const RESIZE_VALUES = ['allow', 'lock_width', 'lock_height', 'lock_both'];
 
 function setTheme(dark) {
   state.dark = dark;
@@ -67,17 +69,46 @@ function selectSegment(groupId, selector) {
   });
 }
 
+function applyBuildConfig(config) {
+  if (typeof config.appName === 'string') $('nameInput').value = config.appName;
+  if (typeof config.company === 'string') $('companyInput').value = config.company;
+  selectSegment('modeGroup', WINDOW_MODES.includes(config.windowMode) ? config.windowMode : 'normal');
+  selectSegment('resizeGroup', RESIZE_VALUES.includes(config.resizeMode) ? config.resizeMode : 'allow');
+  const width = parseInt(config.width, 10);
+  const height = parseInt(config.height, 10);
+  if (!Number.isNaN(width)) $('widthInput').value = Math.max(320, Math.min(3840, width));
+  if (!Number.isNaN(height)) $('heightInput').value = Math.max(240, Math.min(2160, height));
+  if (typeof config.outputPath === 'string') $('outputInput').value = config.outputPath;
+}
+
 async function chooseDirectory() {
   const dir = await api.pickDirectory();
   if (!dir) return;
+  await applyDirectory(dir);
+}
+
+async function applyDirectory(dir) {
   $('dirInput').value = dir;
   const name = dir.split(/[\\/]/).filter(Boolean).pop() || '我的桌面程序';
-  if (!$('nameInput').value.trim()) $('nameInput').value = name;
-  if (!$('outputInput').value.trim()) {
-    const parent = dir.replace(/[\\/][^\\/]*$/, '');
-    $('outputInput').value = `${parent}\\${name}.exe`;
+  const config = await api.loadConfig(dir);
+  if (config) {
+    applyBuildConfig(config);
+    if (!config.outputPath) {
+      const parent = dir.replace(/[\\/][^\\/]*$/, '');
+      $('outputInput').value = `${parent}\\${config.appName || name}.exe`;
+    }
+    appendLog('✓ 已读取源码目录中的 build.conf，恢复上次配置');
+  } else {
+    if (!$('nameInput').value.trim()) $('nameInput').value = name;
+    if (!$('outputInput').value.trim()) {
+      const parent = dir.replace(/[\\/][^\\/]*$/, '');
+      $('outputInput').value = `${parent}\\${name}.exe`;
+    }
   }
-  if (!state.iconManual || state.iconAuto) {
+  const configuredIcon = config && typeof config.iconPath === 'string' ? config.iconPath.trim() : '';
+  if (configuredIcon && await api.fileSize(configuredIcon) > 0) {
+    await setIconValue(configuredIcon, false);
+  } else if (config || !state.iconManual || state.iconAuto) {
     const icon = await api.detectIcon(dir);
     await setIconValue(icon, true);
   }

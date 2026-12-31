@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('builderApi', {
   detectIcon: (dir) => ipcRenderer.invoke('icon:detect', dir),
   fileSize: (file) => ipcRenderer.invoke('fs:size', file),
   readImage: (file) => ipcRenderer.invoke('fs:read-image', file),
+  loadConfig: (dir) => ipcRenderer.invoke('config:load', dir),
   build: (data) => ipcRenderer.invoke('build', data),
   testRun: (data) => ipcRenderer.invoke('test:run', data),
   onBuildLog: (callback) => {
