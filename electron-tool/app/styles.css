@@ -114,6 +114,13 @@ body { -webkit-app-region: no-drag; }
 }
 .input:focus { border-color: var(--muted); }
 .input.size { flex: 0 0 86px; width: 86px; text-align: center; }
+.input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+.input[type="number"]::-webkit-outer-spin-button,
+.input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+}
 .times { color: var(--muted); font-size: 12px; }
 .size-hint { font-size: 10px; color: var(--muted); margin-left: 10px; }
 .btn {
@@ -193,7 +200,18 @@ body { -webkit-app-region: no-drag; }
   border: 1px solid var(--border); border-radius: 10px;
   padding: 10px 12px; font-family: Consolas, monospace;
   font-size: 11px; line-height: 1.5; user-select: text;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
 }
+.log::-webkit-scrollbar { width: 7px; }
+.log::-webkit-scrollbar-track { background: transparent; }
+.log::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 7px;
+  border: 2px solid var(--field);
+}
+.log::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+.log::-webkit-scrollbar-corner { background: transparent; }
 .footer { text-align: center; font-size: 10px; color: var(--muted); padding: 4px 0 14px; }
 
 /* 结果弹窗 */
