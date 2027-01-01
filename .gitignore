@@ -21,3 +21,6 @@ Thumbs.db
 
 # 构建计数状态
 /.build-count
+
+# WorkBuddy 项目文件
+/*.miora
