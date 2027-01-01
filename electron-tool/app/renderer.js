@@ -97,7 +97,9 @@ async function applyDirectory(dir) {
       const parent = dir.replace(/[\\/][^\\/]*$/, '');
       $('outputInput').value = `${parent}\\${config.appName || name}.exe`;
     }
-    appendLog('✓ 已读取源码目录中的 build.conf，恢复上次配置');
+    const count = parseInt(config.buildCount, 10);
+    appendLog('✓ 已读取源码目录中的 build.conf，恢复上次配置' +
+      (Number.isFinite(count) && count > 0 ? `（累计编译 ${count} 次）` : ''));
   } else {
     if (!$('nameInput').value.trim()) $('nameInput').value = name;
     if (!$('outputInput').value.trim()) {

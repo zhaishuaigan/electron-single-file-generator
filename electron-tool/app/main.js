@@ -7,6 +7,7 @@ const { pathToFileURL } = require('node:url');
 const { app, BrowserWindow, ipcMain, dialog, nativeImage, clipboard, Menu } = require('electron');
 const { getResources, getResource } = require('./resources');
 const { detectIcon } = require('./detect-icon');
+const buildCount = require('./build-count');
 
 const APP_TITLE = 'Electron单文件生成器';
 
@@ -234,7 +235,7 @@ ipcMain.handle('fs:read-image', (_event, file) => {
 // ---------- 生成配置 build.conf ----------
 const BUILD_CONF_NAME = 'build.conf';
 
-function saveBuildConfig(dir, data) {
+function saveBuildConfig(dir, data, count) {
   const config = {
     appName: data.appName || '',
     company: data.company || '',
@@ -244,6 +245,7 @@ function saveBuildConfig(dir, data) {
     height: data.height,
     resizeMode: data.resizeMode || 'allow',
     outputPath: data.outputPath || '',
+    buildCount: count,
   };
   try {
     fs.writeFileSync(
@@ -263,6 +265,9 @@ ipcMain.handle('config:load', (_event, dir) => {
     const file = path.join(dir, BUILD_CONF_NAME);
     if (!fs.existsSync(file)) return null;
     const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (parsed && typeof parsed === 'object' && parsed.buildCount) {
+      buildCount.syncFromCount(parsed.buildCount);
+    }
     return parsed && typeof parsed === 'object' ? parsed : null;
   } catch {
     return null;
@@ -272,7 +277,8 @@ ipcMain.handle('config:load', (_event, dir) => {
 // ---------- 打包 ----------
 ipcMain.handle('build', async (event, data) => {
   try {
-    const saveError = saveBuildConfig(data.sourceDir, data);
+    const count = buildCount.nextBuildCount(data.sourceDir);
+    const saveError = saveBuildConfig(data.sourceDir, data, count);
     if (saveError) {
       event.sender.send('build:log', `提示：写入 build.conf 失败（${saveError}）`);
     }
@@ -289,6 +295,7 @@ ipcMain.handle('build', async (event, data) => {
       iconPng: iconToPng(data.iconPath),
       resources: getResources(),
       buildType: data.buildType || 'green',
+      buildCount: count,
     }, (message) => event.sender.send('build:log', message));
     return { ok: true, path: result, size: fs.statSync(result).size };
   } catch (error) {

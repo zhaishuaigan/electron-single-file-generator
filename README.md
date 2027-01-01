@@ -138,15 +138,15 @@ output/Electron打包工具-年.月.日.总编译次数.exe
 
 ### 配置记忆（build.conf）
 
-- 点击生成（绿色版或安装包版）时，会把当前配置写入所选源码目录下的 `build.conf`（UTF-8 JSON），包含：程序名称、公司名称、图标路径、窗口模式、窗口宽高、窗口调整方式、输出路径。
-- 下次再选择该源码目录时会自动读取 `build.conf` 并恢复以上配置（窗口模式/调整方式高亮、输入框回填、图标预览恢复）；日志区会提示“已读取源码目录中的 build.conf，恢复上次配置”。
+- 点击生成（绿色版或安装包版）时，会把当前配置写入所选源码目录下的 `build.conf`（UTF-8 JSON），包含：程序名称、公司名称、图标路径、窗口模式、窗口宽高、窗口调整方式、输出路径、总编译次数 `buildCount`。
+- 下次再选择该源码目录时会自动读取 `build.conf` 并恢复以上配置（窗口模式/调整方式高亮、输入框回填、图标预览恢复），同时把其中的 `buildCount` 合并进本地累计计数（只增不减），即使换电脑或本地计数丢失也能接着递增；日志区会提示“已读取源码目录中的 build.conf，恢复上次配置”。
 - 若 `build.conf` 中记录的图标文件已不存在，则回退为自动识别图标；目录中没有 `build.conf` 时沿用原有默认行为。
 - `build.conf` 只是纯文本配置，可手动编辑或删除；打包时它会被一并复制进生成程序的 `frontend` 目录，不影响运行。
 
 ### 生成程序的版本号
 
 - 每次点击“生成绿色版”或“生成安装包版”，都会递增总编译次数，并把生成 EXE 的文件版本（`FileVersion` / `ProductVersion`）设置为 `年.月.日.总编译次数`，例如 `2026.12.31.9`，在 Windows 资源管理器“属性 → 详细信息”中可见。
-- 计数由 `electron-tool/app/build-count.js` 统一管理：开发环境下与项目根目录 `.build-count` 共用；打包后的单文件工具在 `%LOCALAPPDATA%\ElectronSingleFileBuilder\build-count` 保存累计次数，保证关闭重开后仍继续递增，并与工具自身文件名的编译计数保持同步。
+- 计数由 `electron-tool/app/build-count.js` 统一管理：开发环境下与项目根目录 `.build-count` 共用；打包后的单文件工具在 `%LOCALAPPDATA%\ElectronSingleFileBuilder\build-count` 保存累计次数，同时每次生成都会把本次 `buildCount` 写入源码目录的 `build.conf`，保证关闭重开、换电脑后仍继续递增，并与工具自身文件名的编译计数保持同步。
 
 ## 生成程序的运行原理
 

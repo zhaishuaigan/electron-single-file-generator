@@ -149,7 +149,7 @@ export async function buildExe(options, log = () => {}) {
       log('未检测到 main.js，将加载 index.html');
     }
 
-    const version = buildCount.formatVersion();
+    const version = buildCount.formatVersion(new Date(), options.buildCount);
     log(`正在生成图标并写入程序信息（文件版本 ${version}）...`);
     const icoBuffer = await makeIcon(iconPng, resources.defaultIcon);
     const icoPath = path.join(work, 'app.ico');
