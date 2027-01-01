@@ -71,7 +71,7 @@ function versionStrings(name, company, version) {
 }
 
 /**
- * 生成一个完全自包含的单文件 EXE（Electron 内置 Chromium + 7-Zip SFX）。
+ * 生成一个完全自包含的单文件 EXE（Electron 内置 Chromium + 缓存启动器）。
  * @param {object} options
  * @param {string} options.sourceDir 含 index.html 的前端目录
  * @param {string} options.outputPath 输出 EXE 路径

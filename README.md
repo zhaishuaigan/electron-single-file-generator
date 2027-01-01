@@ -45,13 +45,9 @@
 │   ├── runtime/                     # 开发用 Electron 运行时（gitignore）
 │   └── package.json
 ├── templates/                       # 打包依赖模板
-│   ├── electron_app/                # 生成程序的基础 app 模板
 │   ├── electron_app.zip             # Electron 38.2.0 运行环境（gitignore，本地必需）
-│   ├── 7zSD.sfx                     # 旧版 SFX 模块（gitignore）
 │   ├── manifest.bin                 # 写入 EXE 的 manifest（gitignore，本地必需）
-│   ├── version_blob.bin             # 版本信息残留文件（gitignore）
 │   └── tools/7z.exe / 7z.dll        # 7-Zip 命令行工具（gitignore，本地必需）
-├── src/                             # 早期 Python 版源码，仅作历史参考
 ├── output/                          # 最终交付 EXE（gitignore）
 ├── build/                           # 构建中间产物与自测输出（gitignore）
 ├── .gitignore
@@ -74,8 +70,6 @@ templates/manifest.bin
 templates/tools/7z.exe
 templates/tools/7z.dll
 ```
-
-可选（旧构建路径会用到，当前缓存启动器方案不再依赖）：`templates/7zSD.sfx`、`templates/version_blob.bin`、`templates/launcher.exe`。
 
 ### 仅在修改启动器时需要
 

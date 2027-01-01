@@ -58,7 +58,6 @@ async function main() {
     await fsp.mkdir(resDir, { recursive: true });
     const files = [
       [path.join(TEMPLATES, 'electron_app.zip'), 'electron_app.zip'],
-      [path.join(TEMPLATES, '7zSD.sfx'), '7zSD.sfx'],
       [path.join(TEMPLATES, 'manifest.bin'), 'manifest.bin'],
       [path.join(TEMPLATES, 'tools', '7z.exe'), '7z.exe'],
       [path.join(ASSETS, 'default_icon.ico'), 'default_icon.ico'],

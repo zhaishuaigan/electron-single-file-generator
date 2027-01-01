@@ -6,7 +6,6 @@ const root = 'C:\\Users\\zhais\\WorkBuddy\\2026-12-03-20-50-50';
 const resources = {
   electronZip: path.join(root, 'templates', 'electron_app.zip'),
   sevenZip: path.join(root, 'templates', 'tools', '7z.exe'),
-  sfx: path.join(root, 'templates', '7zSD.sfx'),
   launcher: path.join(root, 'electron-tool', 'app', 'resources', 'launcher.exe'),
   rcedit: path.join(root, 'electron-tool', 'node_modules', 'rcedit', 'bin', 'rcedit-x64.exe'),
   manifest: path.join(root, 'templates', 'manifest.bin'),

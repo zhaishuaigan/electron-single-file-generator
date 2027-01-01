@@ -32,7 +32,6 @@ function getResource(name) {
 function getResources() {
   return {
     electronZip: getResource('electron_app.zip'),
-    sfx: getResource('7zSD.sfx'),
     sevenZip: getResource('7z.exe'),
     rcedit: getResource('rcedit-x64.exe'),
     manifest: getResource('manifest.bin'),
